@@ -1,0 +1,618 @@
+
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aplikasi Perbaikan Intensitas Citra</title>
+
+    <style>
+        * {
+            box-sizing: border-box;
+            font-family: Arial, sans-serif;
+        }
+
+        body {
+            margin: 0;
+            padding: 25px;
+            background: #fff0f5;
+            color: #333;
+        }
+
+        .container {
+            max-width: 1100px;
+            margin: auto;
+            background: white;
+            padding: 25px;
+            border-radius: 15px;
+            box-shadow: 0 4px 15px #d9a5b5;
+        }
+
+        h1 {
+            text-align: center;
+            color: #d63384;
+        }
+
+        .subtitle {
+            text-align: center;
+            color: #777;
+            margin-bottom: 25px;
+        }
+
+        .upload-area {
+            background: #fff5f8;
+            border: 2px dashed #e78baa;
+            border-radius: 10px;
+            padding: 20px;
+            text-align: center;
+            margin-bottom: 20px;
+        }
+
+        input[type="file"] {
+            margin-top: 10px;
+        }
+
+        .controls {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+            gap: 15px;
+            margin-bottom: 25px;
+        }
+
+        .control-box {
+            background: #fff5f8;
+            padding: 15px;
+            border-radius: 10px;
+        }
+
+        label {
+            display: block;
+            font-weight: bold;
+            color: #b83270;
+            margin-bottom: 10px;
+        }
+
+        input[type="range"] {
+            width: 100%;
+            accent-color: #d63384;
+        }
+
+        .value {
+            color: #d63384;
+            font-weight: bold;
+        }
+
+        .gallery {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(230px, 1fr));
+            gap: 18px;
+        }
+
+        .image-card {
+            background: #fff5f8;
+            padding: 12px;
+            border-radius: 10px;
+            text-align: center;
+        }
+
+        .image-card h3 {
+            color: #c42d76;
+            font-size: 16px;
+        }
+
+        canvas {
+            width: 100%;
+            height: auto;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            background: white;
+        }
+
+        .description {
+            font-size: 13px;
+            color: #666;
+            line-height: 1.5;
+        }
+
+        button {
+            background: #d63384;
+            color: white;
+            border: none;
+            padding: 11px 20px;
+            border-radius: 8px;
+            cursor: pointer;
+            margin: 5px;
+        }
+
+        button:hover {
+            background: #ad2167;
+        }
+
+        .button-area {
+            text-align: center;
+            margin: 20px 0;
+        }
+
+        .footer {
+            text-align: center;
+            margin-top: 25px;
+            color: #999;
+            font-size: 13px;
+        }
+
+        #status {
+            text-align: center;
+            color: #c42d76;
+            font-weight: bold;
+        }
+    </style>
+</head>
+
+<body>
+
+<div class="container">
+
+    <h1>APLIKASI PERBAIKAN CITRA</h1>
+    <p class="subtitle">
+        Pengolahan Citra Digital - Perbaikan Intensitas
+    </p>
+
+    <div class="upload-area">
+        <h3>Upload Gambar</h3>
+        <p>Pilih gambar yang ingin diproses</p>
+        <input type="file" id="upload" accept="image/*">
+        <p id="status">Belum ada gambar yang dipilih.</p>
+    </div>
+
+    <div class="controls">
+
+        <div class="control-box">
+            <label>
+                Brightness:
+                <span class="value" id="brightnessValue">0</span>
+            </label>
+            <input type="range" id="brightness"
+                   min="-100" max="100" value="0">
+            <p class="description">
+                Mengatur tingkat kecerahan gambar.
+            </p>
+        </div>
+
+        <div class="control-box">
+            <label>
+                Contrast:
+                <span class="value" id="contrastValue">0</span>
+            </label>
+            <input type="range" id="contrast"
+                   min="-100" max="100" value="0">
+            <p class="description">
+                Mengatur perbedaan area terang dan gelap.
+            </p>
+        </div>
+
+        <div class="control-box">
+            <label>
+                Gamma:
+                <span class="value" id="gammaValue">1.0</span>
+            </label>
+            <input type="range" id="gamma"
+                   min="0.2" max="3" step="0.1" value="1">
+            <p class="description">
+                Mengatur intensitas menggunakan koreksi gamma.
+            </p>
+        </div>
+
+    </div>
+
+    <div class="button-area">
+        <button onclick="resetControls()">Reset Pengaturan</button>
+        <button onclick="downloadResults()">Download Hasil</button>
+    </div>
+
+    <h2 style="color:#d63384; text-align:center;">
+        Perbandingan Hasil Pengolahan
+    </h2>
+
+    <div class="gallery">
+
+        <div class="image-card">
+            <h3>Gambar Asli</h3>
+            <canvas id="original"></canvas>
+            <p class="description">
+                Gambar sebelum dilakukan pengolahan.
+            </p>
+        </div>
+
+        <div class="image-card">
+            <h3>Brightness Adjustment</h3>
+            <canvas id="brightnessCanvas"></canvas>
+            <p class="description">
+                Mengubah kecerahan dengan menambah atau
+                mengurangi nilai piksel.
+            </p>
+        </div>
+
+        <div class="image-card">
+            <h3>Contrast Adjustment</h3>
+            <canvas id="contrastCanvas"></canvas>
+            <p class="description">
+                Mengatur perbedaan nilai piksel terhadap
+                nilai tengah intensitas.
+            </p>
+        </div>
+
+        <div class="image-card">
+            <h3>Gamma Correction</h3>
+            <canvas id="gammaCanvas"></canvas>
+            <p class="description">
+                Mengubah intensitas berdasarkan nilai
+                gamma.
+            </p>
+        </div>
+
+        <div class="image-card">
+            <h3>Histogram Equalization</h3>
+            <canvas id="histogramCanvas"></canvas>
+            <p class="description">
+                Meratakan distribusi intensitas untuk
+                meningkatkan kontras gambar.
+            </p>
+        </div>
+
+    </div>
+
+    <div class="footer">
+        <p>Proyek UAS Pengolahan Citra Digital</p>
+        <p>Fitur: Perbaikan Citra - Perbaikan Intensitas</p>
+    </div>
+
+</div>
+
+<script>
+
+    const upload = document.getElementById("upload");
+
+    const originalCanvas = document.getElementById("original");
+    const brightnessCanvas = document.getElementById("brightnessCanvas");
+    const contrastCanvas = document.getElementById("contrastCanvas");
+    const gammaCanvas = document.getElementById("gammaCanvas");
+    const histogramCanvas = document.getElementById("histogramCanvas");
+
+    let originalImageData = null;
+    let imageLoaded = false;
+
+    function clamp(value) {
+        return Math.max(0, Math.min(255, value));
+    }
+
+    upload.addEventListener("change", function(event) {
+
+        const file = event.target.files[0];
+
+        if (!file) return;
+
+        const image = new Image();
+        const url = URL.createObjectURL(file);
+
+        image.onload = function() {
+
+            const maxSize = 800;
+            let width = image.width;
+            let height = image.height;
+
+            const scale = Math.min(
+                1,
+                maxSize / Math.max(width, height)
+            );
+
+            width = Math.round(width * scale);
+            height = Math.round(height * scale);
+
+            const ctx = originalCanvas.getContext("2d");
+
+            originalCanvas.width = width;
+            originalCanvas.height = height;
+
+            ctx.drawImage(image, 0, 0, width, height);
+
+            originalImageData = ctx.getImageData(
+                0, 0, width, height
+            );
+
+            imageLoaded = true;
+
+            document.getElementById("status").textContent =
+                "Gambar berhasil diunggah!";
+
+            processAll();
+
+            URL.revokeObjectURL(url);
+        };
+
+        image.onerror = function() {
+            document.getElementById("status").textContent =
+                "Gagal membaca gambar.";
+            URL.revokeObjectURL(url);
+        };
+
+        image.src = url;
+    });
+
+    function setupCanvas(canvas) {
+        canvas.width = originalImageData.width;
+        canvas.height = originalImageData.height;
+    }
+
+    function showImage(canvas, imageData) {
+        const ctx = canvas.getContext("2d");
+        ctx.putImageData(imageData, 0, 0);
+    }
+
+    // 1. BRIGHTNESS ADJUSTMENT
+
+    function applyBrightness(value) {
+
+        const result = new ImageData(
+            new Uint8ClampedArray(originalImageData.data),
+            originalImageData.width,
+            originalImageData.height
+        );
+
+        for (let i = 0; i < result.data.length; i += 4) {
+
+            result.data[i] = clamp(result.data[i] + value);
+            result.data[i + 1] = clamp(result.data[i + 1] + value);
+            result.data[i + 2] = clamp(result.data[i + 2] + value);
+
+        }
+
+        return result;
+    }
+
+    // 2. CONTRAST ADJUSTMENT
+
+    function applyContrast(value) {
+
+        const result = new ImageData(
+            new Uint8ClampedArray(originalImageData.data),
+            originalImageData.width,
+            originalImageData.height
+        );
+
+        const factor =
+            (259 * (value + 255)) / (255 * (259 - value));
+
+        for (let i = 0; i < result.data.length; i += 4) {
+
+            result.data[i] =
+                clamp(factor * (result.data[i] - 128) + 128);
+
+            result.data[i + 1] =
+                clamp(factor * (result.data[i + 1] - 128) + 128);
+
+            result.data[i + 2] =
+                clamp(factor * (result.data[i + 2] - 128) + 128);
+
+        }
+
+        return result;
+    }
+
+    // 3. GAMMA CORRECTION
+
+    function applyGamma(gamma) {
+
+        const result = new ImageData(
+            new Uint8ClampedArray(originalImageData.data),
+            originalImageData.width,
+            originalImageData.height
+        );
+
+        for (let i = 0; i < result.data.length; i += 4) {
+
+            for (let c = 0; c < 3; c++) {
+
+                const normalized = result.data[i + c] / 255;
+
+                result.data[i + c] = clamp(
+                    255 * Math.pow(normalized, gamma)
+                );
+            }
+        }
+
+        return result;
+    }
+
+    // 4. HISTOGRAM EQUALIZATION (GRAYSCALE)
+
+    function applyHistogramEqualization() {
+
+        const width = originalImageData.width;
+        const height = originalImageData.height;
+        const source = originalImageData.data;
+
+        const result = new ImageData(
+            new Uint8ClampedArray(source),
+            width,
+            height
+        );
+
+        const histogram = new Array(256).fill(0);
+        const totalPixels = width * height;
+
+        const grayValues = [];
+
+        for (let i = 0; i < source.length; i += 4) {
+
+            const gray = Math.round(
+                0.299 * source[i] +
+                0.587 * source[i + 1] +
+                0.114 * source[i + 2]
+            );
+
+            grayValues.push(gray);
+            histogram[gray]++;
+        }
+
+        const cdf = new Array(256);
+        let cumulative = 0;
+
+        for (let i = 0; i < 256; i++) {
+            cumulative += histogram[i];
+            cdf[i] = cumulative;
+        }
+
+        let cdfMin = 0;
+
+        for (let i = 0; i < 256; i++) {
+            if (cdf[i] > 0) {
+                cdfMin = cdf[i];
+                break;
+            }
+        }
+
+        const mapping = new Array(256);
+
+        for (let i = 0; i < 256; i++) {
+
+            if (totalPixels === cdfMin) {
+                mapping[i] = i;
+            } else {
+                mapping[i] = Math.round(
+                    ((cdf[i] - cdfMin) /
+                    (totalPixels - cdfMin)) * 255
+                );
+            }
+        }
+
+        let pixel = 0;
+
+        for (let i = 0; i < result.data.length; i += 4) {
+
+            const newGray = mapping[grayValues[pixel]];
+
+            result.data[i] = newGray;
+            result.data[i + 1] = newGray;
+            result.data[i + 2] = newGray;
+
+            pixel++;
+        }
+
+        return result;
+    }
+
+    // MENJALANKAN SEMUA METODE
+
+    function processAll() {
+
+        if (!imageLoaded) return;
+
+        setupCanvas(brightnessCanvas);
+        setupCanvas(contrastCanvas);
+        setupCanvas(gammaCanvas);
+        setupCanvas(histogramCanvas);
+
+        const brightness = Number(
+            document.getElementById("brightness").value
+        );
+
+        const contrast = Number(
+            document.getElementById("contrast").value
+        );
+
+        const gamma = Number(
+            document.getElementById("gamma").value
+        );
+
+        document.getElementById("brightnessValue").textContent =
+            brightness;
+
+        document.getElementById("contrastValue").textContent =
+            contrast;
+
+        document.getElementById("gammaValue").textContent =
+            gamma.toFixed(1);
+
+        showImage(
+            brightnessCanvas,
+            applyBrightness(brightness)
+        );
+
+        showImage(
+            contrastCanvas,
+            applyContrast(contrast)
+        );
+
+        showImage(
+            gammaCanvas,
+            applyGamma(gamma)
+        );
+
+        showImage(
+            histogramCanvas,
+            applyHistogramEqualization()
+        );
+    }
+
+    // RESET
+
+    function resetControls() {
+
+        document.getElementById("brightness").value = 0;
+        document.getElementById("contrast").value = 0;
+        document.getElementById("gamma").value = 1;
+
+        processAll();
+    }
+
+    // DOWNLOAD HASIL
+
+    function downloadResults() {
+
+        if (!imageLoaded) {
+            alert("Silakan upload gambar terlebih dahulu!");
+            return;
+        }
+
+        const canvases = [
+            originalCanvas,
+            brightnessCanvas,
+            contrastCanvas,
+            gammaCanvas,
+            histogramCanvas
+        ];
+
+        const names = [
+            "gambar_asli",
+            "brightness",
+            "contrast",
+            "gamma",
+            "histogram_equalization"
+        ];
+
+        canvases.forEach((canvas, index) => {
+
+            const link = document.createElement("a");
+
+            link.download = names[index] + ".png";
+            link.href = canvas.toDataURL("image/png");
+            link.click();
+
+        });
+    }
+
+    // SLIDER
+
+    document.getElementById("brightness")
+        .addEventListener("input", processAll);
+
+    document.getElementById("contrast")
+        .addEventListener("input", processAll);
+
+    document.getElementById("gamma")
+        .addEventListener("input", processAll);
+
+</script>
+
+</body>
+</html>
